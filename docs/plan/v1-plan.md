@@ -63,12 +63,12 @@ The work runs down the left side of the V and back up the right, in the same rep
 | --- | --- | --- | --- | --- |
 | 0. Setup (done) | `v1` branch, Sphinx + sphinx-needs skeleton, cmocka, dev Docker image, CI skeleton, trace checker (sphinx-needs plus a small script, no AI), CLAUDE.md with the ownership rules | Review and approve | Scaffolding | 1 session |
 | 1. Stakeholder requirements | 23 stakeholder needs (AI-drafted, approved by you; see `docs/stakeholder/needs.rst`) | Edit and approve; decide what cliforge promises | Draft, flag gaps | 1 session |
-| 2. Software requirements | Testable software requirements with IDs, each linked to a stakeholder need | Write the first \~10 by hand, then review the agent's drafts | After your first \~10: requirements agent built, drafts the rest from issues and the 0.4 feature list, eval against your 10 | 2–3 sessions |
-| 3. Architecture | Component diagram, interfaces, data model, 3–4 design decision records | Make the decisions | Propose options and trade-offs | 2 sessions |
-| 4. Detailed design | One page per component: functions, data, error handling, limits | Write it | Review for gaps | 2–3 sessions |
-| 5. Implementation + unit tests | Lexer → parser → validator → C generator → test generator, each with cmocka tests linked to the design | Write the core logic | Tutor and reviewer; test agent built here, drafts tests from the design for you to check | Several weeks of evenings |
-| 6. Integration tests | `.cf` → generated code compiles warning-free under C89, C99 and C11 | Define the cases | Draft cases | 2 sessions |
-| 7. System tests | The generated parser behaves correctly for each software requirement, run as real binaries | Define the cases | Draft cases, check trace coverage | 2–3 sessions |
+| 2. Software requirements | Testable software requirements with IDs, each linked to a stakeholder need | Review and approve each requirement, one at a time | Draft each requirement from the STKs, the notes for phase 2 and the 0.4 feature list; requirements agent built from the approved ones | 2–3 sessions |
+| 3. Architecture | Component diagram, interfaces, data model, 3–4 design decision records | Review, decide and approve | Draft the options, trade-offs and the architecture | 2 sessions |
+| 4. Detailed design | One page per component: functions, data, error handling, limits | Review and approve each page | Draft each page | 2–3 sessions |
+| 5. Implementation + unit tests | Lexer → parser → validator → C generator → test generator, each with cmocka tests linked to the design | Review and approve each step; explain every line before approving | Draft the code and tests; tutor; test agent built here, drafts tests from the design | Several weeks of evenings |
+| 6. Integration tests | `.cf` → generated code compiles warning-free under C89, C99 and C11 | Review and approve the cases | Draft cases | 2 sessions |
+| 7. System tests | The generated parser behaves correctly for each software requirement, run as real binaries | Review and approve the cases | Draft cases, check trace coverage | 2–3 sessions |
 | 8. Tool-confidence kit | Docker evidence runner, report (results, coverage, traceability), tool-use description, known limitations, TCL argument templates | Write the safety argument | Generate the report plumbing | 3 sessions |
 | 9. Release v1.0 | Tagged release, changelog, migration note for 0.x users | Sign off | Release notes | 1 session |
 
@@ -141,7 +141,7 @@ The old `tools/utest_agent` and GoogleTest suites stay on `main` and are not car
 
 ## AI agents and how they stay under review
 
-The agents speed up drafting; you remain the author of record. Every agent output lands as a pull request or a draft file you review, never directly in `main`. This is also your AI showcase, built on a project you own.
+The agents speed up drafting; you remain the approver of record. Every agent output lands as a pull request or a draft file you review, never directly in `main`. This is also your AI showcase, built on a project you own.
 
 | Agent | Input | Output | Built with |
 | --- | --- | --- | --- |
@@ -154,19 +154,20 @@ The agents speed up drafting; you remain the author of record. Every agent outpu
 - Drafts only: you approve every requirement and every test before merge.
 - Each output records which agent, model and skill version produced it, so the process is traceable too.
 - The trace agent only reads. It never edits requirements or tests.
-- Measure it: keep a small set of issues with requirements you wrote by hand, and check how close the agent's drafts come.
+- Measure it: record how often you change or reject a draft on review, and why.
 
 **When each agent comes in:**
 
 1. **Phase 0:** trace checker, deterministic, no AI. It protects everything from day one.
 2. **Phase 1:** the AI drafts the stakeholder needs (23 after review); you edit and approve each one.
-3. **Phase 2, first half:** you write about 10 software requirements by hand. They become the agent's rules, examples and test set.
-4. **Phase 2, middle:** build the requirements agent: the `write-requirement` skill (your rules plus 2–3 of your examples) and an MCP tool that reads GitHub issues.
-5. **Phase 2, second half:** the agent drafts the remaining requirements; you review each one.
-6. **Phase 2, end:** eval. Give the agent the inputs behind your 10 hand-written requirements and compare its drafts with yours.
-7. **Phase 5:** test agent, once the design pages exist, because tests trace to the design.
+3. **Phase 2, first half:** the AI drafts the software requirements from the stakeholder needs and the notes for phase 2; you review and approve each one.
+4. **Phase 2, middle:** build the requirements agent: the `write-requirement` skill (your rules plus 2–3 approved requirements as examples) and an MCP tool that reads GitHub issues.
+5. **Phase 2, second half:** the agent drafts requirements from issues; you review each one.
+6. **Phase 5:** test agent, once the design pages exist, because tests trace to the design.
 
-Why this order: an agent built before any hand-written requirements would invent its own style, and you would have nothing to measure it against.
+Why this order: the agent's rules and examples should come from requirements you have reviewed and approved, not from its own first guesses.
+
+**Independence risk:** the same AI now drafts requirements, design, code and tests, so a misreading could repeat through all of them. Mitigations: you approve each item; tests are drafted from the requirement or design item alone, in a separate pass that does not read the implementation; and the golden system-test set (see the common-cause risk above) is reviewed with extra care.
 
 ## AI features for end users
 
@@ -202,4 +203,4 @@ No ASPICE process for an open-source project. The goal is simple: anyone can con
 
 **The one piece that stays strict:** the **known-issues list** of bugs that affect generated code, with affected versions. Users who rely on the tool-confidence kit must be able to check it.
 
-**Next step:** phase 2. You write the first ~10 software requirements by hand, each linked to a stakeholder need; the notes for phase 2 are in `docs/plan/decisions.md`.
+**Next step:** phase 2. The AI drafts the software requirements one at a time, each linked to a stakeholder need, and you review and approve each; the notes for phase 2 are in `docs/plan/decisions.md`.

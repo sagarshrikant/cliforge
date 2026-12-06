@@ -11,7 +11,8 @@
 ## Working rules
 - I must be able to explain every line I commit.
 - Explain before changing anything. Small diffs, one step at a time, wait for my OK.
-- v1: I write requirements, design and core logic; you draft, review and tutor.
+- v1: you draft requirements, design and core logic, one item at a time; I review and
+  approve each one, and I must be able to explain it before I approve it.
 - You never commit and never stage (no git add, no git commit). You show me the diff; I commit.
 - Every requirement, design item and test has an ID and a trace link
   (STK, SWR, ARC, DD, UT, IT, ST). Test names carry the test's own ID, e.g. test_UT_012_<what>;
