@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [ "v1" ]
+  pull_request:
+    branches: [ "main", "v1" ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-docs:
+    name: Build, test and docs (dev container)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Build dev image
+        run: scripts/dev.sh image
+
+      - name: Build
+        run: scripts/dev.sh build
+
+      - name: Test
+        run: scripts/dev.sh test
+
+      - name: Docs
+        run: scripts/dev.sh docs
+
+      - name: Trace check
+        run: scripts/dev.sh trace
