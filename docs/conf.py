@@ -36,7 +36,7 @@ needs_links = {
 
 # Every item must link to the level above it. A need that matches a filter
 # below raises a warning, which fails the build under -W.
-# STK needs at least one SWR; add that rule when phase 2 starts.
+# Every stakeholder need has at least one SWR, except those tagged v1.1.
 needs_warnings_always_warn = True
 needs_warnings = {
     "swr_without_stk": "type == 'swr' and len(satisfies) == 0",
@@ -45,4 +45,5 @@ needs_warnings = {
     "ut_without_dd": "type == 'ut' and len(verifies) == 0",
     "it_without_arc": "type == 'it' and len(verifies) == 0",
     "st_without_swr": "type == 'st' and len(verifies) == 0",
+    "stk_without_swr": "type == 'stk' and 'v1.1' not in tags and len(satisfies_back) == 0",
 }
