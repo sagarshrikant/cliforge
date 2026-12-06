@@ -62,7 +62,7 @@ The work runs down the left side of the V and back up the right, in the same rep
 | Phase | Deliverable | You do | AI does | Rough effort |
 | --- | --- | --- | --- | --- |
 | 0. Setup (done) | `v1` branch, Sphinx + sphinx-needs skeleton, cmocka, dev Docker image, CI skeleton, trace checker (sphinx-needs plus a small script, no AI), CLAUDE.md with the ownership rules | Review and approve | Scaffolding | 1 session |
-| 1. Stakeholder requirements | 18 stakeholder needs (AI-drafted below), edited and approved by you | Edit and approve; decide what cliforge promises | Draft, flag gaps | 1 session |
+| 1. Stakeholder requirements | 23 stakeholder needs (AI-drafted, approved by you; see `docs/stakeholder/needs.rst`) | Edit and approve; decide what cliforge promises | Draft, flag gaps | 1 session |
 | 2. Software requirements | Testable software requirements with IDs, each linked to a stakeholder need | Write the first \~10 by hand, then review the agent's drafts | After your first \~10: requirements agent built, drafts the rest from issues and the 0.4 feature list, eval against your 10 | 2–3 sessions |
 | 3. Architecture | Component diagram, interfaces, data model, 3–4 design decision records | Make the decisions | Propose options and trade-offs | 2 sessions |
 | 4. Detailed design | One page per component: functions, data, error handling, limits | Write it | Review for gaps | 2–3 sessions |
@@ -74,30 +74,9 @@ The work runs down the left side of the V and back up the right, in the same rep
 
 Each phase ends with a short review against your rule: you can explain every requirement, design decision and line of core code.
 
-## Stakeholder requirements (draft for your review)
+## Stakeholder requirements
 
-These describe what users need, not how cliforge works. They are a draft: in phase 1 you edit and approve them. Each software requirement in phase 2 must link to one of these.
-
-| ID | Stakeholder need | Why |
-| --- | --- | --- |
-| STK-001 | Describe a command line once in a schema file and get a working C parser for it | Single source of truth, no hand-written parsing |
-| STK-002 | The generated parser compiles without warnings under C89, C99 and C11 with strict warning flags; generated tests need C99 or newer | Works with any embedded toolchain |
-| STK-003 | Generated code uses no dynamic memory and no hidden global state beyond the documented argument struct | Fits safety-critical and embedded rules |
-| STK-004 | Generated code is written to MISRA C:2023, with every deviation listed and justified; the kit checks it with cppcheck against MISRA C:2012 | Users must justify deviations in audits |
-| STK-005 | Invalid input on the command line is always rejected with a clear message and a defined return code, never undefined behaviour | Robustness |
-| STK-006 | Every option rule in the schema (type, range, required, choices, conflicts, dependencies) is enforced by the generated code | The schema must mean what it says |
-| STK-007 | Every invalid schema is rejected by cliforge with the file, line and reason | Errors are found at build time |
-| STK-008 | The same schema and the same cliforge version always give byte-identical output | Reproducible builds and reviews |
-| STK-009 | For each generated parser, cliforge also generates unit and system tests that check the generated code against the schema | Users verify the output without writing tests themselves |
-| STK-010 | The generated tests are plain C with cmocka, so any coverage tool can instrument them; the kit reports with gcov, including MC/DC where the compiler supports it | Users need coverage evidence in their own process |
-| STK-011 | A ready environment runs the generated tests and produces an evidence report: results, coverage, MISRA findings and traceability | Low effort to produce tool-confidence evidence |
-| STK-012 | The kit runs with Docker (rootless included) or natively, from a pinned package list and setup script, with the same commands | Docker is not allowed everywhere |
-| STK-013 | Users can run the kit with their own compiler and C library, and the report records the toolchain and flags used | Users qualify their own toolchain |
-| STK-014 | cliforge documents its intended use, limitations and known issues for tool classification | Users must classify the tool (TCL, T3, TQL) |
-| STK-015 | A top-level schema can import other schema files, with a namespace for each library | Multi-component projects |
-| STK-016 | A Markdown reference is generated for each command line, restating what cliforge understood from the schema | Documentation stays in sync, and users can review it as an independent check |
-| STK-017 | Within a major version, a schema that worked keeps working with the same behaviour; patch releases change output only to fix a documented bug; deprecations warn before removal | Users can upgrade safely |
-| STK-018 | Users get AI help (MCP server, skills) to write, validate and generate schemas (v1.1); contributors and maintainers get agents that turn issues into requirements (v1) | Low effort to use and to contribute |
+The stakeholder needs (STK-001 to STK-023) are approved and live in `docs/stakeholder/needs.rst`, the single source. They describe what users need, not how cliforge works. Each software requirement in phase 2 must link to one of them. STK-018 is tagged `v1.1`.
 
 **MISRA decision (STK-004):** the code is written to MISRA C:2023. The kit checks MISRA C:2012 with the cppcheck MISRA add-on, because the add-on targets 2012; users supply the rule texts. The add-on does not cover every rule; the uncovered rules are listed as checked by review. Users may confirm with their own checker.
 
@@ -180,7 +159,7 @@ The agents speed up drafting; you remain the author of record. Every agent outpu
 **When each agent comes in:**
 
 1. **Phase 0:** trace checker, deterministic, no AI. It protects everything from day one.
-2. **Phase 1:** the AI drafts the 18 stakeholder needs; you edit and approve each one.
+2. **Phase 1:** the AI drafts the stakeholder needs (23 after review); you edit and approve each one.
 3. **Phase 2, first half:** you write about 10 software requirements by hand. They become the agent's rules, examples and test set.
 4. **Phase 2, middle:** build the requirements agent: the `write-requirement` skill (your rules plus 2–3 of your examples) and an MCP tool that reads GitHub issues.
 5. **Phase 2, second half:** the agent drafts the remaining requirements; you review each one.
@@ -223,4 +202,4 @@ No ASPICE process for an open-source project. The goal is simple: anyone can con
 
 **The one piece that stays strict:** the **known-issues list** of bugs that affect generated code, with affected versions. Users who rely on the tool-confidence kit must be able to check it.
 
-**Next step:** review the stakeholder needs above. Then phase 0, the branch and the docs skeleton, which we can do in one session.
+**Next step:** phase 2. You write the first ~10 software requirements by hand, each linked to a stakeholder need; the notes for phase 2 are in `docs/plan/decisions.md`.
