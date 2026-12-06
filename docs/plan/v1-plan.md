@@ -103,7 +103,7 @@ These describe what users need, not how cliforge works. They are a draft: in pha
 
 ## Architecture
 
-&#91;embedded content: cliforge v1 architecture · tool, generated tests, evidence runner\]
+[cliforge v1 architecture: tool, generated tests, evidence runner](v1-architecture.png)
 
 The tool is a straight pipeline: lexer, parser, validator, then two generators. The new part is the test generator: from the same checked model it writes cmocka tests, each tagged with the software requirement and the schema rule it checks. The evidence runner compiles the generated code with those tests, measures coverage and writes the report users attach to their safety case.
 
@@ -223,4 +223,4 @@ No ASPICE process for an open-source project. The goal is simple: anyone can con
 
 **The one piece that stays strict:** the **known-issues list** of bugs that affect generated code, with affected versions. Users who rely on the tool-confidence kit must be able to check it.
 
-**Next step:** review the stakeholder needs above and answer the open question. Then phase 0, the branch and the docs skeleton, which we can do in one session.
+**Next step:** review the stakeholder needs above. Then phase 0, the branch and the docs skeleton, which we can do in one session.

@@ -9,7 +9,7 @@ Answers to the review of `v1-plan.md`. The plan has been updated to match.
 | D-01 | STK-018 scope | User-facing MCP server and skills are v1.1. Contributor and maintainer agents are v1. |
 | D-02 | Stakeholder need count | 18 STK is the draft count. |
 | D-03 | Who writes STK | The AI drafts them; you edit and approve each one. |
-| D-04 | Open questions | One remains. |
+| D-04 | Open questions | None remain. |
 | D-05 | MISRA (STK-004) | The kit checks MISRA C:2012 with cppcheck; users supply the rule texts. The code is written to MISRA C:2023; users may confirm with their own checker. |
 | D-06 | MC/DC | Tests are designed for MC/DC. The Docker kit pins GCC 14 or newer and measures it. The native kit with an older compiler reports statement and branch coverage and says MC/DC was not measured. |
 | D-07 | ID spaces | cliforge's own items use STK/SWR/ARC/DD/UT/IT/ST. Generated tests carry `GT-<option>-<rule>` plus the cliforge SWR that defines the rule. The evidence report maps schema rule → GT test → result. |
@@ -24,6 +24,7 @@ Answers to the review of `v1-plan.md`. The plan has been updated to match.
 Taken from the plan; remove or change entries as needed.
 
 - Build: CMake, Ninja
+- Scripting: Python 3 with venv (needed by Sphinx, sphinx-needs, gcovr and the trace checker)
 - Compiler: GCC 14 or newer (Docker kit); the user's own compiler for the native kit
 - Tests: cmocka 2.x
 - Coverage: gcov, gcovr
