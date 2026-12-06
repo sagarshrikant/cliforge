@@ -1,0 +1,2 @@
+sphinx==9.2.0
+sphinx-needs==9.3.0
