@@ -218,3 +218,36 @@ approved.
    every draft.
 
    Why: low effort to maintain the project with the traceability intact.
+
+.. stk:: Classification argument starting point
+   :id: STK-024
+   :status: approved
+
+   Users get a starting point for the tool classification argument of
+   ISO 26262-8, IEC 61508-3 and DO-178C / DO-330 that shows which cliforge
+   evidence supports each claim. The classification itself remains the user's
+   decision.
+
+   Why: users can build their own tool-confidence argument with less effort,
+   and know which evidence to attach.
+
+.. stk:: Help for the command line
+   :id: STK-025
+   :status: approved
+
+   The generated parser can provide a help text for its command line, built from
+   the help texts in the schema, that tells a user which options and positional
+   parameters exist and how to write them.
+
+   Why: users of the finished program can find out how to use it without a
+   separate document.
+
+.. stk:: Known worst-case stack use
+   :id: STK-026
+   :status: approved
+
+   The worst-case stack use of the generated parser is known and reported for
+   each schema.
+
+   Why: users of embedded targets must show that the parser fits their stack
+   budget.
