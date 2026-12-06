@@ -1,0 +1,41 @@
+name: Feature request
+description: Suggest a new feature or an improvement
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What do you need to do, in one sentence?
+    validations:
+      required: true
+  - type: textarea
+    id: example-schema
+    attributes:
+      label: Example schema
+      description: A `.cf` file showing how you would like to describe it.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: example-command
+    attributes:
+      label: Example command line
+      description: A command line the generated parser should accept or reject.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Finish the sentence "Done when ..." with checks that can be tested.
+      placeholder: "Done when ..."
+    validations:
+      required: true

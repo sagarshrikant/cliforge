@@ -1,0 +1,51 @@
+name: Bug report
+description: Something in cliforge or its generated code does not behave as expected
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: cliforge version
+      description: Output of `cliforge --version`, or the git commit.
+    validations:
+      required: true
+  - type: textarea
+    id: schema
+    attributes:
+      label: Schema
+      description: The smallest `.cf` file that shows the problem.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command line used
+      description: The cliforge command or the command line given to the generated parser.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Include the exact output or error message.
+    validations:
+      required: true
+  - type: dropdown
+    id: affects-generated-code
+    attributes:
+      label: Does it affect the generated code?
+      description: Yes means the generated `cmdline.c` or `cmdline.h` is wrong, not only cliforge itself.
+      options:
+        - "Yes"
+        - "No"
+        - Not sure
+    validations:
+      required: true
