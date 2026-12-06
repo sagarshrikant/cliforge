@@ -18,14 +18,51 @@ In every standard below, a code generator needs qualification only when errors i
 
 The exact classification is always the user's decision in their project. cliforge provides the material; the user's safety team makes the argument. Each claim in the shipped kit should be reviewed against the standard texts before release.
 
+## The three parts
+
+| Part | What it is | Who it serves |
+| --- | --- | --- |
+| 1. Generator + verification kit | cliforge generates `cmdline.c`/`.h`/`.md` from a top-level `.cf` that can import other `.cf` files, plus unit and system tests for the generated parser. The kit runs them in Docker, or natively without Docker, and produces a report users can hand in | Users of any safety level |
+| 2. cliforge's own verification | Evidence that cliforge itself is trustworthy: deterministic, detects every schema fault, backward compatible within a major version, with a public known-issues list | Users who must justify using the tool |
+| 3. AI infrastructure | For users (v1.1): MCP server and skills to write, validate and generate. For contributors and maintainers (v1): agents from issue to requirement, implementation, tests, review, merge and release, with humans approving each step | Users, contributors, maintainers |
+
+## Part 1 details: the kit with or without Docker
+
+- **Docker image** with everything pinned: compiler, CMake, Ninja, cmocka, gcov + gcovr, cppcheck with the MISRA add-on (users supply the rule texts). GCC 14 or newer, so MC/DC is measured. Works with rootless Docker and Podman.
+- **Native setup** for machines where Docker is not allowed: a package list with exact versions, a setup script, and the same CMake test entry point, so the commands are identical with or without the container.
+- **Your own toolchain:** users point the kit at their compiler with a CMake toolchain file and run the tests with their compiler, version, C standard, C library and flags. The report records all of these (an environment manifest), so the evidence matches the toolchain they qualify.
+- **MC/DC on the generated code:** the tests are designed for MC/DC. The Docker kit pins GCC 14 or newer and measures it (`-fcondition-coverage`). The native kit with an older compiler reports statement and branch coverage and states that MC/DC was not measured.
+
+## Generated code: one strict profile
+
+The generated code is always built to the strictest level: MISRA C:2023 with listed deviations, no dynamic memory, and tests designed for MC/DC. No separate QM and ASIL profiles. Reasons:
+
+- Strict code costs a QM user nothing; it simply works.
+- Two profiles would double the verification and the evidence, and a user could pick the wrong one.
+- The generated code is small and repetitive, so the strict profile is cheap to keep.
+
+What users can choose is only how much they *report*: a QM project may ignore the MC/DC column. The code and the tests stay the same.
+
+## Part 2 details: verifying cliforge itself
+
+Not a formal certification, but enough for a user to trust the tool:
+
+- **Determinism:** the same input generates byte-identical output across repeated runs and across the supported host platforms (v1: Linux x86-64 and AArch64). A CI test runs each golden schema several times and compares.
+- **Fault detection:** a corpus of invalid schemas, one or more per error class, each must be rejected with the right file, line and message. Fuzzing of the schema reader finds crashes and hangs.
+- **Golden regression suite:** a set of schemas whose generated output is stored. Any change in output must be explained in the changelog.
+- **Known issues:** every bug that affects generated code is listed with affected versions and a workaround.
+- **Compatibility policy (semantic versioning):** within a major version, a schema that worked keeps working and generates code with the same behaviour. Patch releases change output only to fix a documented bug, and say so. Features are deprecated with a warning for at least one minor release, and removed only in the next major version.
+
+**Known risk, common cause:** the C generator and the test generator share the lexer, parser and validator, so a misreading there would produce a wrong parser and matching wrong tests. Mitigations: the strongest verification goes to that front end (requirements-based tests plus MC/DC); a hand-written golden system-test set that does not use the test generator; and the kit tells users to review the generated Markdown reference, which restates what cliforge understood from the schema.
+
 ## Project plan
 
-The work runs down the left side of the V and back up the right, in the same repo, on a `v1` branch. When v1 is ready it is released as **1.0.0** and becomes `main`; the old line continues on a `0.4.x` branch for bug fixes only, with a note recommending the upgrade. The jump to 1.0.0 follows semantic versioning: the output and test setup change in ways that break 0.x users. Effort figures are rough guesses in focused evenings or half-days, not commitments.
+The work runs down the left side of the V and back up the right, in the same repo, on a `v1` branch. When v1 is ready it is released as **1.0.0** and you merge `v1` into `main` by pull request; the old line continues on a `0.4.x` branch (created from tag `v0.4.0`) for bug fixes only, with a note recommending the upgrade. The jump to 1.0.0 follows semantic versioning: the output and test setup change in ways that break 0.x users. Effort figures are rough guesses in focused evenings or half-days, not commitments.
 
 | Phase | Deliverable | You do | AI does | Rough effort |
 | --- | --- | --- | --- | --- |
 | 0. Setup | `v1` branch, Sphinx + sphinx-needs skeleton, cmocka, dev Docker image, CI skeleton, trace checker (sphinx-needs plus a small script, no AI), CLAUDE.md with the ownership rules | Review and approve | Scaffolding | 1 session |
-| 1. Stakeholder requirements | 10–15 reviewed stakeholder needs (draft below) | Decide what cliforge promises | Draft, flag gaps | 1 session |
+| 1. Stakeholder requirements | 18 stakeholder needs (AI-drafted below), edited and approved by you | Edit and approve; decide what cliforge promises | Draft, flag gaps | 1 session |
 | 2. Software requirements | Testable software requirements with IDs, each linked to a stakeholder need | Write the first \~10 by hand, then review the agent's drafts | After your first \~10: requirements agent built, drafts the rest from issues and the 0.4 feature list, eval against your 10 | 2–3 sessions |
 | 3. Architecture | Component diagram, interfaces, data model, 3–4 design decision records | Make the decisions | Propose options and trade-offs | 2 sessions |
 | 4. Detailed design | One page per component: functions, data, error handling, limits | Write it | Review for gaps | 2–3 sessions |
@@ -39,29 +76,30 @@ Each phase ends with a short review against your rule: you can explain every req
 
 ## Stakeholder requirements (draft for your review)
 
-These describe what users need, not how cliforge works. Change, delete or add before anything else is written. Each software requirement in phase 2 must link to one of these.
+These describe what users need, not how cliforge works. They are a draft: in phase 1 you edit and approve them. Each software requirement in phase 2 must link to one of these.
 
 | ID | Stakeholder need | Why |
 | --- | --- | --- |
 | STK-001 | Describe a command line once in a schema file and get a working C parser for it | Single source of truth, no hand-written parsing |
-| STK-002 | Generated code compiles without warnings under C89, C99 and C11 with strict warning flags | Works with any embedded toolchain |
+| STK-002 | The generated parser compiles without warnings under C89, C99 and C11 with strict warning flags; generated tests need C99 or newer | Works with any embedded toolchain |
 | STK-003 | Generated code uses no dynamic memory and no hidden global state beyond the documented argument struct | Fits safety-critical and embedded rules |
-| STK-004 | Generated code follows a stated coding guideline subset (MISRA C), with deviations listed | Users must justify deviations in audits |
+| STK-004 | Generated code is written to MISRA C:2023, with every deviation listed and justified; the kit checks it with cppcheck against MISRA C:2012 | Users must justify deviations in audits |
 | STK-005 | Invalid input on the command line is always rejected with a clear message and a defined return code, never undefined behaviour | Robustness |
 | STK-006 | Every option rule in the schema (type, range, required, choices, conflicts, dependencies) is enforced by the generated code | The schema must mean what it says |
-| STK-007 | Invalid schemas are rejected by cliforge with the file, line and reason | Errors are found at build time |
-| STK-008 | Same schema and same cliforge version always give identical output | Reproducible builds and reviews |
-| STK-009 | For each generated parser, cliforge also generates tests that check the generated code against the schema | Users can verify the tool's output without writing tests themselves |
-| STK-010 | The generated tests run with common coverage tools (gcov, CTC++ or similar) | Users need coverage evidence in their own process |
-| STK-011 | A ready Docker environment runs the generated tests and produces an evidence report: results, coverage and traceability | Low effort to produce tool-confidence evidence |
-| STK-012 | cliforge documents its intended use, limitations and known issues for tool classification | Users must classify the tool (TCL, T3, TQL) |
-| STK-013 | Libraries can ship their own schema, and applications import it under a namespace | Multi-component projects |
-| STK-014 | A Markdown reference is generated for each command line | Documentation stays in sync with the code |
+| STK-007 | Every invalid schema is rejected by cliforge with the file, line and reason | Errors are found at build time |
+| STK-008 | The same schema and the same cliforge version always give byte-identical output | Reproducible builds and reviews |
+| STK-009 | For each generated parser, cliforge also generates unit and system tests that check the generated code against the schema | Users verify the output without writing tests themselves |
+| STK-010 | The generated tests are plain C with cmocka, so any coverage tool can instrument them; the kit reports with gcov, including MC/DC where the compiler supports it | Users need coverage evidence in their own process |
+| STK-011 | A ready environment runs the generated tests and produces an evidence report: results, coverage, MISRA findings and traceability | Low effort to produce tool-confidence evidence |
+| STK-012 | The kit runs with Docker (rootless included) or natively, from a pinned package list and setup script, with the same commands | Docker is not allowed everywhere |
+| STK-013 | Users can run the kit with their own compiler and C library, and the report records the toolchain and flags used | Users qualify their own toolchain |
+| STK-014 | cliforge documents its intended use, limitations and known issues for tool classification | Users must classify the tool (TCL, T3, TQL) |
+| STK-015 | A top-level schema can import other schema files, with a namespace for each library | Multi-component projects |
+| STK-016 | A Markdown reference is generated for each command line, restating what cliforge understood from the schema | Documentation stays in sync, and users can review it as an independent check |
+| STK-017 | Within a major version, a schema that worked keeps working with the same behaviour; patch releases change output only to fix a documented bug; deprecations warn before removal | Users can upgrade safely |
+| STK-018 | Users get AI help (MCP server, skills) to write, validate and generate schemas (v1.1); contributors and maintainers get agents that turn issues into requirements (v1) | Low effort to use and to contribute |
 
-**Open questions for you:**
-
-- Keep imports (STK-013) in v1, or move them to v1.1 to keep the first release small?
-- Which MISRA C version should STK-004 name, 2012 or 2023?
+**MISRA decision (STK-004):** the code is written to MISRA C:2023. The kit checks MISRA C:2012 with the cppcheck MISRA add-on, because the add-on targets 2012; users supply the rule texts. The add-on does not cover every rule; the uncovered rules are listed as checked by review. Users may confirm with their own checker.
 
 ## Architecture
 
@@ -89,6 +127,12 @@ Every item has an ID and links to the level above it. sphinx-needs builds the tr
 5. Test results from CI are imported back, so each test shows passed or failed in the docs
 
 In cmocka tests, the ID goes in the test name and a comment, for example `test_SWR_012_required_option_missing`, so a small script can match results to requirements.
+
+**Two ID spaces:**
+
+- **cliforge's own items** (`STK`, `SWR`, `ARC`, `DD`, `UT`, `IT`, `ST`) describe the tool and trace as above.
+- **Generated tests** carry `GT-<option>-<rule>` and name the cliforge `SWR` that defines that rule. They are written for the user's schema, so they do not need the user to have cliforge's IDs.
+- The evidence report maps each schema rule to its `GT` test and the test result.
 
 **Proposed layout on the `v1` branch:**
 
@@ -136,7 +180,7 @@ The agents speed up drafting; you remain the author of record. Every agent outpu
 **When each agent comes in:**
 
 1. **Phase 0:** trace checker, deterministic, no AI. It protects everything from day one.
-2. **Phase 1:** you write the stakeholder needs by hand (about 14).
+2. **Phase 1:** the AI drafts the 18 stakeholder needs; you edit and approve each one.
 3. **Phase 2, first half:** you write about 10 software requirements by hand. They become the agent's rules, examples and test set.
 4. **Phase 2, middle:** build the requirements agent: the `write-requirement` skill (your rules plus 2–3 of your examples) and an MCP tool that reads GitHub issues.
 5. **Phase 2, second half:** the agent drafts the remaining requirements; you review each one.
@@ -179,4 +223,4 @@ No ASPICE process for an open-source project. The goal is simple: anyone can con
 
 **The one piece that stays strict:** the **known-issues list** of bugs that affect generated code, with affected versions. Users who rely on the tool-confidence kit must be able to check it.
 
-**Next step:** review the stakeholder needs above and answer the two open questions. Then phase 0, the branch and the docs skeleton, which we can do in one session.
+**Next step:** review the stakeholder needs above and answer the open question. Then phase 0, the branch and the docs skeleton, which we can do in one session.
