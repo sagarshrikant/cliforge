@@ -17,6 +17,7 @@ Answers to the review of `v1-plan.md`. The plan has been updated to match.
 | D-09 | Compatibility (STK-017) | Same behaviour within a major version. Patch releases change output only to fix a documented bug. |
 | D-10 | Host platforms | v1 supports Linux x86-64 and AArch64. |
 | D-11 | Toolchain approval | The approved toolchain is the list below. Anything else: ask first. |
+| D-13 | Test names | A cmocka test carries its own ID: `test_<UT\|IT\|ST>_<nnn>_<what>`. The test item in the docs links to what it verifies. `UT-000` is reserved for infrastructure tests and needs no item. |
 | D-12 | Housekeeping | You add `v1-architecture.png`. "Build and test" in CLAUDE.md is filled in during phase 0. |
 
 ## Approved toolchain (D-11)

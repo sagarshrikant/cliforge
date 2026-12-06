@@ -12,8 +12,10 @@
 - I must be able to explain every line I commit.
 - Explain before changing anything. Small diffs, one step at a time, wait for my OK.
 - v1: I write requirements, design and core logic; you draft, review and tutor.
+- You never commit and never stage (no git add, no git commit). You show me the diff; I commit.
 - Every requirement, design item and test has an ID and a trace link
-  (STK, SWR, ARC, DD, UT, IT, ST). Test names carry the ID, e.g. test_SWR_012_<what>.
+  (STK, SWR, ARC, DD, UT, IT, ST). Test names carry the test's own ID, e.g. test_UT_012_<what>;
+  the UT/IT/ST item links to what it verifies.
 
 ## Hard rules
 - Generated code: C89/C99/C11 clean with -Wall -Wextra -Wpedantic -Werror, no dynamic memory.
@@ -25,7 +27,11 @@
 - No new dependencies or tools without asking me first.
 
 ## Build and test
-<fill in after phase 0>
+- Build and test run in a container (Docker, or Podman with CONTAINER_ENGINE=podman):
+  - scripts/dev.sh image   build the image (once)
+  - scripts/dev.sh build   cmake configure + build into build/
+  - scripts/dev.sh test    ctest
+  - scripts/dev.sh docs    sphinx-build -W docs build/docs
 
 ## style
 - .clang-format

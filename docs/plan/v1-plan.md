@@ -61,7 +61,7 @@ The work runs down the left side of the V and back up the right, in the same rep
 
 | Phase | Deliverable | You do | AI does | Rough effort |
 | --- | --- | --- | --- | --- |
-| 0. Setup | `v1` branch, Sphinx + sphinx-needs skeleton, cmocka, dev Docker image, CI skeleton, trace checker (sphinx-needs plus a small script, no AI), CLAUDE.md with the ownership rules | Review and approve | Scaffolding | 1 session |
+| 0. Setup (done) | `v1` branch, Sphinx + sphinx-needs skeleton, cmocka, dev Docker image, CI skeleton, trace checker (sphinx-needs plus a small script, no AI), CLAUDE.md with the ownership rules | Review and approve | Scaffolding | 1 session |
 | 1. Stakeholder requirements | 18 stakeholder needs (AI-drafted below), edited and approved by you | Edit and approve; decide what cliforge promises | Draft, flag gaps | 1 session |
 | 2. Software requirements | Testable software requirements with IDs, each linked to a stakeholder need | Write the first \~10 by hand, then review the agent's drafts | After your first \~10: requirements agent built, drafts the rest from issues and the 0.4 feature list, eval against your 10 | 2–3 sessions |
 | 3. Architecture | Component diagram, interfaces, data model, 3–4 design decision records | Make the decisions | Propose options and trade-offs | 2 sessions |
@@ -103,7 +103,7 @@ These describe what users need, not how cliforge works. They are a draft: in pha
 
 ## Architecture
 
-[cliforge v1 architecture: tool, generated tests, evidence runner](v1-architecture.png)
+![cliforge v1 architecture](v1-architecture.png)
 
 The tool is a straight pipeline: lexer, parser, validator, then two generators. The new part is the test generator: from the same checked model it writes cmocka tests, each tagged with the software requirement and the schema rule it checks. The evidence runner compiles the generated code with those tests, measures coverage and writes the report users attach to their safety case.
 
@@ -126,7 +126,7 @@ Every item has an ID and links to the level above it. sphinx-needs builds the tr
 4. Tests: unit test `UT-xxx` links to a `DD`; integration test `IT-xxx` links to an `ARC`; system test `ST-xxx` links to a `SWR`
 5. Test results from CI are imported back, so each test shows passed or failed in the docs
 
-In cmocka tests, the ID goes in the test name and a comment, for example `test_SWR_012_required_option_missing`, so a small script can match results to requirements.
+In cmocka tests, the ID goes in the test name and a comment, for example `test_UT_012_required_option_missing`. The test's own ID (`UT`, `IT` or `ST`) is in the name, and the test item in the docs links to what it verifies, so a small script can match results to requirements through the chain.
 
 **Two ID spaces:**
 
