@@ -28,11 +28,11 @@ needs_build_json = True
 # Link types for the trace chain:
 #   SWR satisfies STK; ARC and DD implement SWR;
 #   UT verifies DD, IT verifies ARC, ST verifies SWR.
-needs_extra_links = [
-    {"option": "satisfies", "incoming": "is satisfied by", "outgoing": "satisfies"},
-    {"option": "implements", "incoming": "is implemented by", "outgoing": "implements"},
-    {"option": "verifies", "incoming": "is verified by", "outgoing": "verifies"},
-]
+needs_links = {
+    "satisfies": {"incoming": "is satisfied by", "outgoing": "satisfies"},
+    "implements": {"incoming": "is implemented by", "outgoing": "implements"},
+    "verifies": {"incoming": "is verified by", "outgoing": "verifies"},
+}
 
 # Every item must link to the level above it. A need that matches a filter
 # below raises a warning, which fails the build under -W.
