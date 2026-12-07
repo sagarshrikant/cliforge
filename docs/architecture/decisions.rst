@@ -125,8 +125,9 @@ call is still to be drafted (SWR-034 to SWR-036 do not state it).
 AD-04 C types of the stored values
 ----------------------------------
 
-Status: approved. Open check: the compile test under "Consequences" has not been
-run yet.
+Status: approved. Compile test run on GCC 14 with -std=c89, c99 and c11 and
+-Wall -Wextra -Wpedantic -Werror: int64_t, INT64_MIN and UINT64_MAX compile
+without warnings under all three.
 
 **Context.** The same source must compile under C89, C99 and C11 (SWR-004,
 SWR-101). C89 has no ``long long``, ``_Bool`` or ``<stdbool.h>``. SWR-034 requires
@@ -295,8 +296,9 @@ stack use.
 AD-07 Callbacks
 ---------------
 
-Status: approved. Open check: the string-length test under "Consequences" has
-not been run yet.
+Status: approved. String-length test run on GCC 14 with -Wpedantic -Werror: a
+600-character literal fails under -std=c89 (limit 509, overlength-strings) and
+compiles under c99 and c11.
 
 **Context.** Errors (SWR-014, SWR-015, D-20) and help (SWR-085, SWR-086) leave the
 parser through callbacks, with no buffer, no allocation and no ``<stdio.h>``.
@@ -593,9 +595,8 @@ compares all generated files byte by byte.
   checklist.
 - The check by name catches only the obvious cases. The comparison test is the
   proof, and the check is the early warning.
-- How an import path is resolved is still open. It must not let the working
-  directory change the result; the proposal is to resolve relative to the
-  importing file.
+- How an import path is resolved was decided in AD-14: relative to the importing
+  file, so the working directory cannot change the result.
 - An Arm job is needed in CI. GitHub offers Arm runners, which I believe are free
   for public repositories; this is not yet checked. Emulation with QEMU is the
   fallback.
@@ -803,3 +804,56 @@ holds no path.
   top-level schema file.
 - The test of SWR-046 gets a schema with imports that is built from different
   working directories and with different spellings of the same path.
+
+AD-15 Format of the schema file
+-------------------------------
+
+Status: approved.
+
+**Context.** D-21 makes the schema grammar a design document. The reader of the
+schema is a part of cliforge that must be verified (SWR-038, SWR-043,
+SWR-044), and a schema that worked must keep working within a major version
+(STK-017). The user who reviews and approves the grammar must be able to explain
+every rule of it (D-17). The features that D-19 leaves for later will add keys
+and constructs to the schema.
+
+**Options.**
+
+- A. A syntax of our own, in the style of 0.4 and trimmed to v1. Every rule is
+  ours and is written in the grammar document.
+- B. A subset of TOML 1.0 (written as a decision first, then withdrawn). The
+  format is a standard and editors read it, but a reader has to know TOML and
+  then the list of constructs that cliforge rejects, and the user has to follow
+  future versions of TOML.
+- C. JSON. No comments, and hard to write by hand.
+- D. YAML. A very large specification, and implicit typing that surprises the
+  user.
+
+**Decision.** Option A.
+
+- The schema file has the extension ``.cf``.
+- The syntax is line-based: one statement on each line, blocks in braces that do
+  not nest, one ``key = value`` entry on each line of a block.
+- Names are written without quotes, texts and short names with quotes. A comment
+  starts with ``#``, as in the template of the configuration file (SWR-132).
+- cliforge reads the file with a reader of its own, written for this grammar and
+  nothing else, which needs no memory beyond the arena (AD-09).
+- A schema starts with a version line, ``schema cliforge v1``. A later major
+  version changes the line, and the reader of a version rejects the other.
+
+**Reasons.**
+
+- There is one source of rules, the grammar document, and no other standard to
+  learn or to follow. The user can read the whole grammar and explain it.
+- The grammar is small and has no case that TOML allows and cliforge refuses, so
+  there is no list of exceptions to keep correct.
+- A later feature changes this grammar in a release that we control and test.
+
+**Consequences.**
+
+- No editor knows the format. A syntax definition for editors is possible later
+  and is not part of v1.
+- The reader has no public test suite. The test cases of the reader are written
+  from the grammar document (SWR-043 asks for malformed and mutated files).
+- The grammar document describes the lexical rules, the structure and the keys of
+  each block. Section 1 and section 2 of it are written for this decision.

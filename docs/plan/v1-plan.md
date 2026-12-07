@@ -62,9 +62,9 @@ The work runs down the left side of the V and back up the right, in the same rep
 | Phase | Deliverable | You do | AI does | Rough effort |
 | --- | --- | --- | --- | --- |
 | 0. Setup (done) | `v1` branch, Sphinx + sphinx-needs skeleton, cmocka, dev Docker image, CI skeleton, trace checker (sphinx-needs plus a small script, no AI), CLAUDE.md with the ownership rules | Review and approve | Scaffolding | 1 session |
-| 1. Stakeholder requirements | 23 stakeholder needs (AI-drafted, approved by you; see `docs/stakeholder/needs.rst`) | Edit and approve; decide what cliforge promises | Draft, flag gaps | 1 session |
-| 2. Software requirements | Testable software requirements with IDs, each linked to a stakeholder need | Review and approve each requirement, one at a time | Draft each requirement from the STKs, the notes for phase 2 and the 0.4 feature list; requirements agent built from the approved ones | 2–3 sessions |
-| 3. Architecture | Component diagram, interfaces, data model, 3–4 design decision records | Review, decide and approve | Draft the options, trade-offs and the architecture | 2 sessions |
+| 1. Stakeholder requirements (done) | 23 stakeholder needs (AI-drafted, approved by you; see `docs/stakeholder/needs.rst`) | Edit and approve; decide what cliforge promises | Draft, flag gaps | 1 session |
+| 2. Software requirements (done) | Testable software requirements with IDs, each linked to a stakeholder need | Review and approve each requirement, one at a time | Draft each requirement from the STKs, the notes for phase 2 and the 0.4 feature list; requirements agent built from the approved ones | 2–3 sessions |
+| 3. Architecture (done) | Component diagram, interfaces, data model, 3–4 design decision records | Review, decide and approve | Draft the options, trade-offs and the architecture | 2 sessions |
 | 4. Detailed design | One page per component: functions, data, error handling, limits | Review and approve each page | Draft each page | 2–3 sessions |
 | 5. Implementation + unit tests | Lexer → parser → validator → C generator → test generator, each with cmocka tests linked to the design | Review and approve each step; explain every line before approving | Draft the code and tests; tutor; test agent built here, drafts tests from the design | Several weeks of evenings |
 | 6. Integration tests | `.cf` → generated code compiles warning-free under C89, C99 and C11 | Review and approve the cases | Draft cases | 2 sessions |

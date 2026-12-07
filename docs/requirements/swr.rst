@@ -417,6 +417,9 @@ This document covers the software requirement specifications.
    * an option or a positional parameter without a help text;
    * an option whose long name is ``help`` or whose short name is ``h``.
 
+   The rules of this list about the required, default, count, bounds and length
+   of an option apply in the same way to a positional parameter.
+
 .. swr:: Schema import errors
    :id: SWR-040
    :status: approved
@@ -1197,7 +1200,9 @@ This document covers the software requirement specifications.
    * a field name is the same as a field that the parser adds, namely
      ``f_present`` or ``f_count`` for another field ``f``, or ``help_requested``;
    * a namespace name is the same as the field name of an option or positional
-     parameter of the top-level file.
+     parameter of the top-level file;
+   * two options with the type choice, in one file or in different namespaces,
+     whose enumeration tags or enumeration constants (SWR-107) would be equal.
 
    The error report shall name the item and the rule it breaks. cliforge shall
    not rename any item.
@@ -1537,3 +1542,46 @@ This document covers the software requirement specifications.
    import whose path is empty, is absolute, is longer than a documented limit or
    names a directory. The error report shall give the file and the line of the
    import and the rule it breaks.
+
+.. swr:: Schema errors for types
+   :id: SWR-138
+   :status: approved
+   :satisfies: STK-007
+
+   cliforge shall reject a schema in which, for an option or a positional
+   parameter:
+
+   * the type is missing, or is not a type that the schema grammar names;
+   * a key is given that the type does not use, for example a minimum value for
+     a string or choices for an integer;
+   * the type is a choice and the list of choices is missing or empty;
+   * the type is a choice and two choices differ only in letter case, or only in
+     the use of a hyphen in place of an underscore;
+   * the type is a flag and the item is a positional parameter.
+
+   The error report shall name the item and the rule it breaks.
+
+.. swr:: Required and optional positional parameters
+   :id: SWR-139
+   :status: approved
+   :satisfies: STK-006
+
+   For a positional parameter that the schema declares as required, the
+   generated parser shall reject a command line that gives it no value, and, for
+   a repeatable positional parameter with a minimum count, a command line that
+   gives it fewer values than that count. For a positional parameter that is not
+   required and gets no value, the parser shall accept the command line, store
+   the default value of the parameter (SWR-035) and record that the parameter
+   did not appear (SWR-036). For the order of SWR-026, a missing required
+   positional parameter is reported after the missing required options, and the
+   positional parameters in the order of their declaration.
+
+.. swr:: Schema error for the order of positional parameters
+   :id: SWR-140
+   :status: approved
+   :satisfies: STK-007
+
+   cliforge shall reject a schema in which a required positional parameter
+   follows a positional parameter that is not required, because the positional
+   arguments are assigned in the order of declaration. The error report shall
+   name both positional parameters and the rule it breaks.

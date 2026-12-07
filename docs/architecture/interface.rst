@@ -7,7 +7,7 @@ reasons for each choice are in the decision records (``decisions``).
 .. arc:: Parse function and callbacks
    :id: ARC-001
    :status: approved
-   :implements: SWR-013; SWR-014; SWR-015; SWR-085; SWR-106; SWR-111
+   :implements: SWR-013; SWR-014; SWR-015; SWR-085; SWR-106; SWR-111; SWR-139
 
    ``cmdline.h`` declares one parse function. It takes ``int argc``,
    ``char *const *argv``, a pointer to the result structure (ARC-002) and a

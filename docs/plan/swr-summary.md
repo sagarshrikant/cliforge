@@ -2,7 +2,7 @@
 
 A reading aid for the end of phase 2. It is not a requirement document: the source of truth is `docs/stakeholder/needs.rst` and `docs/requirements/swr.rst`, and this file is not part of the Sphinx build. Each section gives the stakeholder need, its software requirements in one line each, the decisions the group rests on (D-xx are in `docs/plan/decisions.md`), and what to check as you read.
 
-31 stakeholder needs, 137 software requirements. STK-018 is tagged v1.1 and has none on purpose.
+31 stakeholder needs, 140 software requirements. STK-018 is tagged v1.1 and has none on purpose.
 
 ## Cross-cutting decisions that shape many requirements
 
@@ -86,7 +86,7 @@ Rests on D-05. Check: a pass is not a claim of MISRA C:2023 compliance; the 2012
 
 Rests on D-20 and AD-03, AD-06, AD-07.
 
-## STK-006 Schema rules enforced (10)
+## STK-006 Schema rules enforced (11)
 
 | SWR | Says |
 | --- | --- |
@@ -100,10 +100,11 @@ Rests on D-20 and AD-03, AD-06, AD-07.
 | 024 Option dependencies | An option without the one it depends on is rejected |
 | 025 String option length | Minimum and maximum in bytes; never truncated |
 | 026 Order in which violations are reported | Faults in elements left to right, then required and count, then conflicts, then dependencies, in schema order |
+| 139 Required and optional positional parameters | A required one without a value is rejected; an optional one without a value gets its default and is recorded as absent; reported after the options |
 
 Check: octal, binary and `_` separators of 0.4 are not accepted (SWR-017); the extra boolean spellings of 0.4 are not accepted (SWR-018).
 
-## STK-007 Invalid schemas rejected (12)
+## STK-007 Invalid schemas rejected (14)
 
 | SWR | Says |
 | --- | --- |
@@ -118,7 +119,9 @@ Check: octal, binary and `_` separators of 0.4 are not accepted (SWR-017); the e
 | 108 Schema errors for the prefix | Empty, bad characters, over 16 characters, a name the C library reserves, or declared in an imported file |
 | 130 Schema errors for the settings of the layer | A value other than `exit` or `return`, or a setting declared in an imported file |
 | 135 Name of the template | The prefix and `.conf` by default; a path separator, an empty or too long name, a name of another generated file, an imported file or a missing enabling setting are errors |
-| 110 Schema errors for field names | A keyword of C or C++, two equal field names, a clash with a field the parser adds, a namespace equal to a top-level field |
+| 110 Schema errors for field names | A keyword of C or C++, two equal field names, a clash with a field the parser adds, a namespace equal to a top-level field, equal enumeration names of two choice options |
+| 138 Schema errors for types | A missing or unknown type, a key the type does not use, no choices, choices that differ only in case or hyphen, a flag as positional |
+| 140 Schema error for the order of positional parameters | A required positional parameter after an optional one |
 
 Rests on D-21. Open: the v1 schema grammar document (written in design); import path resolution; write-then-move.
 
