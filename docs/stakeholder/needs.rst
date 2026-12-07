@@ -251,3 +251,57 @@ approved.
 
    Why: users of embedded targets must show that the parser fits their stack
    budget.
+
+.. stk:: Several parsers in one program
+   :id: STK-027
+   :status: approved
+
+   Parsers that cliforge generated from different schemas can be linked into
+   one program without name clashes.
+
+   Why: a program and a component it uses can each have their own command line,
+   and the user should not have to rename symbols by hand.
+
+.. stk:: Ready-to-use layer for POSIX programs
+   :id: STK-029
+   :status: approved
+
+   A user on a POSIX system can use the generated parser without writing any
+   glue code: on request, cliforge also generates a separate layer that prints
+   errors and help, reads configuration files and returns the exit status for
+   the program, while the parser itself stays unchanged.
+
+   Why: most users want a working command line in a few lines, and users who
+   must not use standard I/O keep a parser that does not need it.
+
+.. stk:: Generated tests for the layer
+   :id: STK-030
+   :status: approved
+
+   When cliforge generates the convenience layer, it also generates unit tests
+   and system tests for it that check the layer against its requirements and
+   detect errors in it.
+
+   Why: users of the layer can verify it without writing tests themselves.
+
+.. stk:: Test report for the layer
+   :id: STK-031
+   :status: approved
+
+   One run of the kit on a generated layer produces a test report with the
+   results of its tests, its coverage and its traceability, kept apart from the
+   evidence report of the parser.
+
+   Why: users can show how the layer was verified, while the claim for the
+   parser stays unchanged.
+
+.. stk:: Options from a configuration file
+   :id: STK-028
+   :status: approved
+
+   A program that uses the convenience layer can take its options from a file,
+   so that a user need not type them on the command line, and cliforge generates
+   a template of that file with every option and its default value.
+
+   Why: build and test infrastructure can set up options by editing a file, and
+   keep that file under configuration control.

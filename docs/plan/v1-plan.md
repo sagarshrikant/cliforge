@@ -203,4 +203,4 @@ No ASPICE process for an open-source project. The goal is simple: anyone can con
 
 **The one piece that stays strict:** the **known-issues list** of bugs that affect generated code, with affected versions. Users who rely on the tool-confidence kit must be able to check it.
 
-**Next step:** phase 2. The AI drafts the software requirements one at a time, each linked to a stakeholder need, and you review and approve each; the notes for phase 2 are in `docs/plan/decisions.md`.
+**Next step:** phase 4, detailed design, starting with the schema grammar document (D-21) in `docs/design/`. The architecture of phase 3 is in `docs/architecture/`: interface (ARC-001 to ARC-003), convenience layer (ARC-004, ARC-005), pipeline (ARC-006) and the decision records AD-01 to AD-14.

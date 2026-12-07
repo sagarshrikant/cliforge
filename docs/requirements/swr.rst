@@ -424,16 +424,21 @@ This document covers the software requirement specifications.
 
    cliforge shall reject a schema whose imports cannot be resolved: an imported
    file that does not exist or cannot be read, an import cycle, and two imports
-   in one schema with the same namespace name.
+   in one schema with the same namespace name. An error for an imported file
+   shall be reported with the file and the line of the import that names it, and
+   shall give the exit status 1.
 
 .. swr:: Schema error report
    :id: SWR-041
    :status: approved
    :satisfies: STK-007
 
-   cliforge shall report every error it finds in a schema on the standard error
-   stream, each with the name of the file, the line number and a reason that is
-   specific to the class of error, ordered by file name and then by line number.
+   cliforge shall report every error it finds in a schema, up to a documented
+   limit on the number of errors, on the standard error stream, each with the
+   name of the file, the line number and a reason that is specific to the class
+   of error, ordered by file name and then by line number. If it finds more
+   errors than the limit, it shall report those up to the limit and state that
+   further errors exist.
 
 .. swr:: No output on schema error
    :id: SWR-042
@@ -1069,7 +1074,8 @@ This document covers the software requirement specifications.
 
    cliforge shall be run as ``cliforge --output <directory> <schema file>``,
    with the option forms of SWR-027 and SWR-031 and the short name ``-o`` for
-   the output directory. ``--version`` shall print the cliforge version on the
+   the output directory. The option ``--posix-layer`` asks for the convenience
+   layer and its tests (SWR-112). ``--version`` shall print the cliforge version on the
    standard output, and ``--help`` shall print a usage text. A command line that
    does not follow this form shall be rejected with a usage text on the standard
    error stream.
@@ -1081,7 +1087,453 @@ This document covers the software requirement specifications.
 
    cliforge shall return 0 when it has generated its output, 1 when it found an
    error in the schema, 2 when its command line was wrong, 3 when it could not
-   read the schema file or write to the output directory, and 4 when it detected
-   an error of its own. It shall leave no file in the output directory for any
+   read the top-level schema file or write to the output directory, and 4 when it
+   detected an error of its own. It shall leave no file in the output directory for any
    code other than 0, and the meaning of the codes shall not change within a
    major version.
+
+.. swr:: State of the caller's structure after a rejection
+   :id: SWR-104
+   :status: approved
+   :satisfies: STK-005
+
+   When the generated parse function returns a non-zero code, it shall leave the
+   caller's structure in this state: the record of whether it appeared is false
+   for every option and positional parameter, the count of every repeatable
+   option is zero, and every other value field holds the option's default value,
+   or zero, or a null pointer for a string, if the option has no default. This
+   holds for every fault class, including an invalid call whose structure
+   pointer is not null.
+
+.. swr:: Result independent of the earlier contents of the structure
+   :id: SWR-105
+   :status: approved
+   :satisfies: STK-019
+
+   For a given command line, the generated parse function shall leave the same
+   values in the caller's structure whatever the structure held before the
+   call, including the result of an earlier call, so that the caller need not
+   initialise it. This holds for every field that SWR-034, SWR-035, SWR-036,
+   SWR-085 and SWR-104 describe, and for every element of a repeatable option's
+   array below its count.
+
+.. swr:: Invalid call of the parse function
+   :id: SWR-106
+   :status: approved
+   :satisfies: STK-005
+
+   When the generated parse function is called with a null pointer for the
+   caller's structure, a negative argument count, a null argument vector and an
+   argument count above zero, or a null element among the first argc elements
+   of the vector, it shall reject the call without undefined behaviour. It shall
+   return a non-zero code that is defined as a named constant in ``cmdline.h``
+   and differs from the code of every other fault class, and shall pass an
+   error message with a reason text but no offending element to the callback, as
+   SWR-014 describes. If the structure pointer is not null, the parser shall
+   leave the structure in the state that SWR-104 describes. An argument count of
+   zero is not an invalid call; the parser shall treat it as a command line
+   without arguments.
+
+.. swr:: Prefix on every identifier of the generated code
+   :id: SWR-107
+   :status: approved
+   :satisfies: STK-027
+
+   Every identifier that the generated ``cmdline.c`` and ``cmdline.h`` declare or
+   define at file scope shall begin with the prefix that the schema gives, or
+   with ``cl`` if the schema gives none. This covers functions, including those
+   with internal linkage, objects, structure, union and enumeration tags,
+   enumeration constants and macros. Functions, objects and tags use the prefix
+   in lower case. Enumeration constants and macros use it in upper case, and the
+   include guard of ``cmdline.h`` is made from it. Two parsers generated with
+   different prefixes shall compile and link into one program without a
+   diagnostic and without a duplicate symbol, and each shall work independently
+   of the other.
+
+.. swr:: Schema errors for the prefix
+   :id: SWR-108
+   :status: approved
+   :satisfies: STK-007
+
+   cliforge shall reject a schema whose prefix:
+
+   * is empty, does not start with a lower-case letter, or contains a character
+     other than a lower-case letter, a digit or an underscore;
+   * is longer than 16 characters;
+   * would make the generated identifiers begin with a name that the C library
+     reserves, namely ``is``, ``to``, ``str``, ``mem`` or ``wcs`` followed by a
+     lower-case letter, or ``cnd_``, ``mtx_``, ``thrd_``, ``tss_`` or
+     ``atomic_``;
+   * is declared in an imported file instead of the top-level schema file.
+
+   The error report shall name the prefix and the rule it breaks.
+
+.. swr:: Names of the stored fields
+   :id: SWR-109
+   :status: approved
+   :satisfies: STK-001
+
+   In the caller's structure, the generated parser shall name the field of an
+   option or of a positional parameter after its long name, or its name, with
+   each hyphen replaced by an underscore, and the member structure of an import
+   namespace after the namespace. For every field name ``f``, the field that
+   records whether the option appeared (SWR-036) shall be named ``f_present``,
+   and the field that holds the number of values of a repeatable option shall be
+   named ``f_count``. The field that records a request for help (SWR-085) shall
+   be named ``help_requested``.
+
+.. swr:: Schema errors for field names
+   :id: SWR-110
+   :status: approved
+   :satisfies: STK-007
+
+   cliforge shall reject a schema in which, among the options and positional
+   parameters of one file, and among the namespaces of the top-level file:
+
+   * a field name, as SWR-109 forms it, or a namespace name, is a keyword of C
+     or of C++, including the alternative tokens of C++;
+   * two options or positional parameters have the same field name, for example
+     ``--max-count`` and ``--max_count``;
+   * a field name is the same as a field that the parser adds, namely
+     ``f_present`` or ``f_count`` for another field ``f``, or ``help_requested``;
+   * a namespace name is the same as the field name of an option or positional
+     parameter of the top-level file.
+
+   The error report shall name the item and the rule it breaks. cliforge shall
+   not rename any item.
+
+.. swr:: Help text delivered in chunks
+   :id: SWR-111
+   :status: approved
+   :satisfies: STK-025
+
+   The generated parser shall pass the help text to the help callback in one
+   call, as an array of chunks together with the number of chunks, so that the
+   help text is the chunks joined in order. Every chunk shall be a
+   null-terminated string of at most 500 bytes, so that no string literal in the
+   generated sources is longer than the 509 characters that C89 guarantees.
+   Cutting the text into chunks shall not change, add or remove any character of
+   the help text that SWR-086 describes.
+
+.. swr:: The layer is generated on request only
+   :id: SWR-112
+   :status: approved
+   :satisfies: STK-029
+
+   cliforge shall write the files of the convenience layer, and the tests of the
+   layer, only when its command line contains the option ``--posix-layer``.
+   Otherwise it shall write no file of the layer. The files ``cmdline.c`` and
+   ``cmdline.h`` shall be byte-identical whether or not the option is given.
+
+.. swr:: Files and names of the layer
+   :id: SWR-113
+   :status: approved
+   :satisfies: STK-029
+
+   With the option ``--posix-layer``, cliforge shall write the layer source
+   ``cmdline_posix.c`` and the layer header ``cmdline_posix.h`` into the output
+   directory. Every identifier that they declare or define at file scope shall
+   begin with the prefix of SWR-107 followed by ``_posix``, with the case rules
+   of SWR-107. The layer shall use only what ``cmdline.h`` declares and shall not
+   depend on anything else in ``cmdline.c``.
+
+.. swr:: One call for the program
+   :id: SWR-114
+   :status: approved
+   :satisfies: STK-029
+
+   The layer shall declare one function that takes the argument count, the
+   argument vector and the caller's result structure, calls the parse function of
+   the parser with callbacks that the layer supplies, and returns an exit
+   status. The caller shall need no other code to obtain the result and the
+   exit status.
+
+.. swr:: Errors on the standard error stream
+   :id: SWR-115
+   :status: approved
+   :satisfies: STK-029
+
+   When the parser rejects the command line or the call, the layer shall write
+   one line to the standard error stream that gives the reason text and, where
+   they are present, the offending element, the option and the other option of
+   the error that the parser reports, and that ends with a line feed. It shall
+   write nothing to the standard output stream.
+
+.. swr:: Help on the standard output stream
+   :id: SWR-116
+   :status: approved
+   :satisfies: STK-029
+
+   When help was requested, the layer shall write the help text, the chunks in
+   order and nothing else, to the standard output stream, and nothing to the
+   standard error stream.
+
+.. swr:: Exit status and end of the program
+   :id: SWR-117
+   :status: approved
+   :satisfies: STK-029
+
+   The function of the layer shall return zero when the parser returns zero and
+   a documented non-zero status when the parser returns a non-zero code. When
+   the setting ``on-error`` is ``exit``, the layer shall, after it has written
+   the message of SWR-115, call ``exit`` with that status. When the setting
+   ``on-help`` is ``exit`` and help was requested, the layer shall, after it has
+   written the help text, call ``exit`` with status zero. When a setting is
+   ``return``, the layer shall return the status and not end the program. The
+   callbacks that the layer supplies to the parser shall not end the program
+   themselves.
+
+.. swr:: Warning-free compilation of the layer
+   :id: SWR-118
+   :status: approved
+   :satisfies: STK-029
+
+   The layer sources, built together with ``cmdline.c``, shall compile with GCC
+   without any diagnostic, once for each of ``-std=c89``, ``-std=c99`` and
+   ``-std=c11``, with ``-Wall -Wextra -Wpedantic -Werror``, and shall call only
+   functions of the C standard library.
+
+.. swr:: Generation of the layer tests
+   :id: SWR-119
+   :status: approved
+   :satisfies: STK-030
+
+   With the option ``--posix-layer``, cliforge shall also write the unit tests
+   and the system tests of the layer into the output directory, so that they
+   can be built together with the layer and the parser. They shall be written in
+   C99 using only cmocka 2.x and the standard C library, with no compiler
+   extension, except for what a system test needs to start a program.
+
+.. swr:: Unit tests of the layer
+   :id: SWR-120
+   :status: approved
+   :satisfies: STK-030
+
+   The unit tests of the layer shall run the function of the layer with the
+   standard output and error streams replaced by test doubles. They shall
+   include at least one test for success, one for a help request, one for an
+   invalid call and one for each fault class of the parser, each checking what
+   was written to each stream and the status returned.
+   The unit tests shall also run the function once for each value of each
+   setting, with ``exit`` replaced by a test double that records the status it
+   receives, and check whether the function called it.
+
+.. swr:: System tests of the layer
+   :id: SWR-121
+   :status: approved
+   :satisfies: STK-030
+
+   The system tests of the layer shall build a program from the layer, the parser
+   and a small generated main function, and shall run it as a separate process
+   with a list of command lines that includes a valid one, one for each fault
+   class and a help request. They shall compare what the process wrote to the
+   standard output and to the standard error stream, and its exit status, with
+   the expected values.
+   The small main function shall write a marker to the standard output after the
+   function of the layer returns, so that the tests can tell whether the layer
+   returned or ended the program, for each value of each setting.
+
+.. swr:: Coverage reached by the tests of the layer
+   :id: SWR-122
+   :status: approved
+   :satisfies: STK-030
+
+   For each golden schema, the tests of the layer shall reach 100 percent
+   statement coverage, 100 percent branch coverage and 100 percent MC/DC
+   coverage of ``cmdline_posix.c``, measured with GCC 14 or newer on the C11
+   build, except for code that is listed as unreachable together with the
+   reason.
+
+.. swr:: Identifiers of the tests of the layer
+   :id: SWR-123
+   :status: approved
+   :satisfies: STK-030
+
+   Every generated test of the layer shall have a name that contains its
+   identifier ``GT-layer-<requirement>-<nn>``, which gives the requirement among
+   SWR-114 to SWR-117 that it checks and the case number. The trace table of
+   SWR-050 shall also give, for each such identifier, the requirement it checks.
+
+.. swr:: Tests of the layer detect faults
+   :id: SWR-124
+   :status: approved
+   :satisfies: STK-030
+
+   When any single fault from the fault catalogue of the layer is introduced into
+   the layer that cliforge generates for a golden schema, at least one test of
+   the layer shall fail. A fault that does not change the behaviour of the layer
+   is excluded and is listed with its reason.
+
+.. swr:: The layer report
+   :id: SWR-125
+   :status: approved
+   :satisfies: STK-031
+
+   One run of the kit command on a generated layer shall build the layer, the
+   parser and the tests of the layer, run the unit tests and the system tests,
+   measure the coverage and write a layer report as a Markdown file and as a
+   JSON file with the same content. The report shall list every test of the layer
+   by its identifier with its result, as SWR-055 requires, give the coverage and
+   what is not covered, as SWR-056 requires, give the table from SWR-114 to
+   SWR-117 to the tests and their results, as SWR-058 requires, and record the
+   toolchain, as SWR-066 requires.
+
+.. swr:: The layer report is kept apart
+   :id: SWR-126
+   :status: approved
+   :satisfies: STK-031
+
+   The layer report shall be a file of its own, separate from the evidence report
+   of the parser, and shall state that the layer is outside the tool-confidence
+   claim of the parser. The result that the kit gives for the parser shall not
+   depend on the results of the layer, and the kit shall give a separate result
+   for the layer.
+
+.. swr:: MISRA findings of the layer
+   :id: SWR-127
+   :status: approved
+   :satisfies: STK-031
+
+   The layer report shall list every finding of the MISRA check for the layer
+   sources with its rule number and location, apart from the findings for the
+   parser, and shall state which of them are in the deviation record of the
+   layer. It shall name the checker, its version and the rule set it applied.
+
+.. swr:: The layer in the limitations document
+   :id: SWR-128
+   :status: approved
+   :satisfies: STK-014
+
+   The limitations document shall state that the convenience layer is not part
+   of the tool-confidence claim for the parser, that it uses the standard
+   input and output library, and that a user who uses it in safety-related code
+   has to classify and verify it separately.
+
+.. swr:: Settings of the layer
+   :id: SWR-129
+   :status: approved
+   :satisfies: STK-029
+
+   A schema may declare, once for the whole command line, the settings
+   ``on-error`` and ``on-help``, each with the value ``exit`` or ``return``. A
+   setting that the schema does not declare has the value ``exit``. The settings
+   shall affect only the files of the layer: ``cmdline.c`` and ``cmdline.h``
+   shall be the same whatever the settings are.
+
+.. swr:: Schema errors for the settings of the layer
+   :id: SWR-130
+   :status: approved
+   :satisfies: STK-007
+
+   cliforge shall reject a schema in which ``on-error`` or ``on-help`` has a value
+   other than ``exit`` or ``return``, or is declared in an imported file instead
+   of the top-level schema file. The error report shall name the setting and the
+   rule it breaks.
+
+.. swr:: Enabling the configuration file
+   :id: SWR-131
+   :status: approved
+   :satisfies: STK-028
+
+   A schema may enable the configuration file with a setting in the top-level
+   schema file. When it is enabled, cliforge shall add the optional options
+   ``--config-file`` and ``-C``, each taking a string value, which the parser
+   stores and which the help text and the Markdown reference list like the
+   declared options; when they do not appear, the parser shall store a null
+   pointer for them. cliforge shall reject a schema that declares an option with
+   the long name ``config-file`` or the short name ``C``, or that enables the
+   setting in an imported file. cliforge shall also reject a schema that enables
+   the setting when cliforge is run without ``--posix-layer``, with a message
+   that names the setting and the missing option, and the exit status 2.
+
+.. swr:: Format of the configuration file
+   :id: SWR-132
+   :status: approved
+   :satisfies: STK-028
+
+   The layer shall read a configuration file as lines, ended by a line feed or by
+   a carriage return and a line feed. A blank line, and a line whose first
+   non-blank character is ``#``, shall be ignored. Any other line shall be
+   ``name = value``, or for a flag only the name. The name is the long name of an
+   option as on the command line without the leading ``--``, with the namespace
+   and a period for an imported option, and letter case matters. Spaces around
+   ``=`` and at the end of the line are not part of the name or the value, and the
+   value is the rest of the line as it is, with no quoting, no escape and no
+   comment. The layer shall reject the file, with the file name and the line
+   number, for a NUL byte, an unknown name, a line that names a positional
+   parameter, a short name, ``help``, ``config-file`` or ``C``, or a flag with a
+   value.
+
+.. swr:: Use of the configuration file by the layer
+   :id: SWR-133
+   :status: approved
+   :satisfies: STK-028
+
+   When ``--config-file`` or ``-C`` appears with a file name, the function of the
+   layer shall read that file and call the parse function once, with the elements
+   of the settings of the file in front of the elements of the command line, in
+   the order of the file, as the elements ``--name`` and its value that the user
+   could have typed. The file and the command line shall form one command line:
+   an option that appears in both, and is not repeatable, shall be rejected as
+   SWR-022 requires, and the values of a repeatable option from both together
+   shall stay within its maximum count. A file shall not name another file. When
+   the parser rejects an element that came from the file, the message of
+   SWR-115 shall give the file name and the line number in place of the element.
+   When the file cannot be read, the layer shall write a message that gives the
+   file name to the standard error stream and treat it as a rejection for the
+   status and for the setting ``on-error``.
+
+.. swr:: Template of the configuration file
+   :id: SWR-134
+   :status: approved
+   :satisfies: STK-028
+
+   With ``--posix-layer`` and the configuration file enabled, cliforge shall
+   write a template file into the output directory. It shall have a header
+   comment with the cliforge version and no date, path or host name, and then, in
+   the order of the schema and for every option, including those of imported
+   files, the help text as comment lines, a comment line with the type and the
+   range or the choices, and the word required where it is. It shall show every
+   default as a comment in the form of the Markdown reference: ``# name = default``
+   for an option with a default, ``# name`` for a flag, ``# name =`` with no value
+   for a required option and for a repeatable option without a default list, and
+   one such line per value for a repeatable option with a default list.
+
+.. swr:: Name of the template
+   :id: SWR-135
+   :status: approved
+   :satisfies: STK-007
+
+   A schema may give the name of the template with a setting of the top-level
+   schema file. Without it, the name shall be the prefix followed by ``.conf``.
+   cliforge shall reject a name that contains a path separator, is longer than a
+   documented limit, is empty, or is equal to the name of another file that
+   cliforge generates, and a schema that gives the name in an imported file or
+   without enabling the configuration file. The error report shall name the
+   setting and the rule it breaks.
+
+.. swr:: Tests of the configuration file
+   :id: SWR-136
+   :status: approved
+   :satisfies: STK-030
+
+   The generated unit tests and system tests of the layer shall cover every rule
+   of SWR-132 with a file that follows it and, where it can be broken, a file
+   that breaks it, an option given both in the file and on the command line, a
+   repeatable option over its maximum count, an unreadable file, and a file that
+   names another file. They shall check the file name and the line number in the
+   message, and that the template, loaded unchanged with the required options
+   given on the command line, gives the defaults of the schema.
+
+.. swr:: Resolution of import paths
+   :id: SWR-137
+   :status: approved
+   :satisfies: STK-015
+
+   cliforge shall resolve the path of an import relative to the directory of the
+   file that contains the import, by joining the two as text with ``/`` as the
+   separator, and shall neither canonicalise the result nor search any other
+   directory. A path component ``..`` is allowed. cliforge shall reject an
+   import whose path is empty, is absolute, is longer than a documented limit or
+   names a directory. The error report shall give the file and the line of the
+   import and the rule it breaks.

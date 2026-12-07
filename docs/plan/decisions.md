@@ -24,8 +24,10 @@ Answers to the review of `v1-plan.md`. The plan has been updated to match.
 | D-17 | Who writes what | From phase 2 on, the AI drafts requirements, design and core logic, one item at a time, and the user reviews and approves each one and must be able to explain it before approving. The user still writes the safety argument (phase 8) and signs off the release. Because the same AI now drafts requirements, design, code and tests, tests are drafted from the requirement or design item alone in a separate pass, and the golden system-test set gets extra review. |
 | D-18 | One output, one compiler, coverage once | There is no user choice of C standard: one generated output that compiles under C89, C99 and C11 (SWR-004, SWR-005). The image pins GCC 14 only; other compilers come through the user's toolchain (STK-013). Coverage (statement, branch, MC/DC) is measured once, on the C11 build. This holds only while the generated code never branches on the standard (for example `#if __STDC_VERSION__`); a later SWR must forbid that. |
 | D-19 | v1 feature scope | v1 has the core feature set listed under "v1 feature scope (D-19)" below. The features marked next version are important and come in the next release after 1.0, each with its own stakeholder need. Errors leave the generated parser through a caller-supplied callback, so the parser does not depend on `<stdio.h>`. |
-| D-20 | Error reporting | The parser reports only the first error and stops. The callback receives the return code, a fixed reason text for the fault class, and the offending item as typed on the command line (a pointer into `argv`). For a bad value it also receives the option, and for a conflict or a dependency the name of the other option involved (a pointer into `argv`, or for an option that is missing, to its fixed name in the generated code). No buffer, no formatting, no allocation; the caller builds the final text. The generated code does not use `snprintf`, which is not declared under `-std=c89`. |
+| D-20 | Error reporting | The parser reports only the first error and stops. The callback receives the return code, a fixed reason text for the fault class, and the offending element as typed on the command line (the whole `argv` string, a pointer into `argv`). For a bad value it also receives the option, and for a conflict or a dependency the name of the other option involved; both are fixed names in the generated code, never pointers into `argv` (amended by AD-07). No buffer, no formatting, no allocation; the caller builds the final text. The generated code does not use `snprintf`, which is not declared under `-std=c89`. |
 | D-21 | Schema grammar and schema errors | The v1 schema grammar is a design document in `docs/design/`, drafted from section 6 of the 0.4 spec after the STK-007 SWRs and trimmed to the v1 scope (D-19) and our rules. cliforge reports every schema error it finds, in file and line order, not only the first. |
+| D-22 | Configuration file | Taking options from a configuration file, and a generated template of that file with every option and its default, are in v1 (STK-028). The reading is done by the convenience layer (D-23); the parser has no read callback and does no file access. A schema that enables the configuration file needs `--posix-layer`. There is no precedence between file and command line: an option given in both is the normal count error. Response files (`@file`, token splicing) stay out. See AD-12. The file format and the template are still to be decided. |
+| D-23 | Strict core, optional POSIX layer | The generated parser keeps the strict rules of D-14 and D-19 for every user, with no strictness levels. A separate, opt-in convenience layer is in v1, built after the core is stable (STK-029). It may use `<stdio.h>`, `fopen`, `exit` and dynamic memory; it prints errors and help, reads configuration files through the parser's read callback, and returns the exit status. A safety user who does not ask for it never has it in the build. The evidence report and the limitations document state that the layer is outside the tool-confidence claim of the core and report its checks apart (STK-014). D-22 is reserved for the configuration file decision and is not yet taken. |
 | D-12 | Housekeeping | You add `v1-architecture.png`. "Build and test" in CLAUDE.md is filled in during phase 0. |
 
 ## Approved toolchain (D-11)
@@ -98,14 +100,14 @@ Points raised while reviewing the stakeholder needs. The software requirements (
 - Import problems: cycles, missing files and duplicate names (STK-015).
 
 **Design questions for phase 3**
-- The C89 standard has no `long long`, `<stdint.h>` or `<stdbool.h>`. GCC provides `<stdint.h>` in C89 mode and `int64_t` is `long` on 64-bit hosts, so it may compile cleanly; `bool` and `long long` are expected to warn under `-Wpedantic`, and a strict C89 toolchain may lack `<stdint.h>` (SWR-004). Check by compiling a test. How are integer option types and ranges expressed so the generated code compiles under C89 (STK-006)?
-- After a command line is rejected (SWR-012), what does the caller's result structure hold: untouched, or reset to defaults? A caller that ignores the return code must not be able to use half-parsed values.
-- Preconditions of the parse function: the caller passes a valid `argc` and `argv` (every element a NUL-terminated string) and a valid result structure. What happens if the result-structure pointer is NULL: rejected with a return code, or a documented precondition (SWR-016)? List the other preconditions the same way (callback valid or NULL).
-- Callbacks must not call the parse function again (SWR-099, SWR-014, SWR-085). Record it as a precondition of the parse function, with the others in the preconditions item above.
-- How does cliforge avoid leaving half a parser behind when a write fails (SWR-103)? Write all files to a temporary place and move them into the output directory only when every write has succeeded; remove the temporary files on failure.
+- Decided in AD-04: integers use the `<stdint.h>` fixed-width types, booleans and flags use `uint8_t`; the compile check is still to be run.
+- Decided in AD-03 and SWR-104: after a rejection the structure is in a defined "nothing parsed" state.
+- Decided in AD-06 and SWR-106: a NULL structure, a negative argc, a NULL argv or a NULL element give a defined "invalid call" code.
+- Decided in AD-06: a callback must not call a parser, change the result structure or argv, or leave by longjmp or exit.
+- Decided in ARC-006: write to a temporary place and move into the output directory only when every write succeeded. Open for detailed design: how a failure during the moves is undone.
 - Decided in SWR-085: a help request returns zero and is recorded in the result, like a flag; reading stops at `--help` or `-h` and the whole-line rules are skipped.
-- How are the C names (functions, types, constants) of two generated parsers kept apart when one program links both, for example an application and a library with its own options (SWR-037, STK-015)?
-- How is an import path resolved (SWR-040)? Relative to the importing file or to a given directory; are absolute paths and `..` allowed? The answer must not change the generated output (STK-008).
+- Decided in AD-05 and SWR-107: a schema-declared prefix on every file-scope identifier.
+- Decided in AD-14: an import path is resolved relative to the importing file, joined as text, with `..` allowed and absolute paths rejected.
 - Where is the published known-issues list kept at a fixed address (SWR-073): GitHub Pages, or a file in the repository? Decided together with the release job in phase 9.
 
 ## v1 feature scope (D-19)
@@ -122,6 +124,7 @@ Based on the 0.4 spec (`docs/spec/SPEC.md` on `main`). The SWRs for STK-006 and 
 - `--help` and the Markdown reference (STK-016).
 - Basic positional arguments.
 - Errors delivered to a caller-supplied callback; no `<stdio.h>` dependency in the parser.
+- An optional convenience layer for POSIX programs (D-23), generated on request as separate files; it may use standard I/O. The parser itself stays as described above.
 
 **Next version after 1.0** (important, each needs its own stakeholder need)
 - `float` and `double` options.
